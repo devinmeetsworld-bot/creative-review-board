@@ -1,0 +1,24 @@
+# Creative Review Board — Cloudflare Worker config.
+# Cloudflare's Git integration (Workers Builds) runs `npx wrangler deploy` on every push to main.
+# The secret ADMIN_PASSWORD is set in the Cloudflare dashboard and is never stored here.
+name = "creative-review-board"
+main = "dist/worker.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+[build]
+command = "node build.mjs"
+watch_dir = "src"
+
+[observability]
+enabled = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "creative-review-board"
+database_id = "c318e8fc-1bfe-42ab-92b9-b11fdd0c6eb7"
+migrations_dir = "migrations"
+
+[[kv_namespaces]]
+binding = "MEDIA"
+id = "fe00d26d81bd45ab92afae9981887942"

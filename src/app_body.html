@@ -1,0 +1,108 @@
+<div class="glow" aria-hidden="true"><i class="g1"></i><i class="g2"></i><i class="g3"></i></div>
+<header class="nav" id="nav">
+  <a class="logo" href="/" aria-label="Review Board home"><b aria-hidden="true"><i></i><i></i><i></i></b>Review Board</a>
+  <label class="switch" title="Switch board"><select id="boardSel" aria-label="Board"></select></label>
+  <div class="navr">
+    <button id="logout" class="pill ghost sm" type="button">Sign out</button>
+    <button id="newBoard" class="pill dark sm" type="button">New board</button>
+  </div>
+</header>
+<div id="note" class="note" hidden></div>
+
+<section class="hero">
+  <input id="bClient" placeholder="Add client" aria-label="Client" autocomplete="off">
+  <textarea id="bName" rows="1" placeholder="Name this board" aria-label="Board name" spellcheck="false"></textarea>
+  <p class="sub" id="count"></p>
+  <label class="dropbar" id="dropBar">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4"/><path d="m6 10 6-6 6 6"/><path d="M4 20h16"/></svg>
+    <span class="dtxt">Drop graphics &amp; reels anywhere, or browse your files</span>
+    <span class="pill dark dbtn">Add files</span>
+    <input type="file" id="fileIn" multiple accept="image/jpeg,image/png,image/gif,image/webp,image/avif,video/mp4,video/webm,video/quicktime" hidden>
+  </label>
+  <div class="chips" id="chips" role="toolbar" aria-label="Filter by format"></div>
+</section>
+
+<section class="band" id="linkRow" hidden>
+  <span class="bl"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>Client link</span>
+  <code id="linkTxt"></code>
+  <button id="copyLink" class="pill dark sm" type="button">Copy client link</button>
+  <a id="openLink" class="pill sm" href="#" target="_blank" rel="noopener">Open client view</a>
+  <button id="resetLink" class="pill ghost sm" type="button" title="Old link stops working">New link</button>
+</section>
+
+<section class="toolbar">
+  <div class="tl">
+    <h2>Creative</h2>
+    <label class="chk"><input type="checkbox" id="showCopy" checked> Show copy</label>
+    <label class="sz" title="Card size">Size <input type="range" id="size" min="200" max="560" step="10" value="300"></label>
+  </div>
+  <div class="tr">
+    <button id="pasteBtn" class="pill sm" type="button">Paste copy</button>
+    <button id="copyText" class="pill sm" type="button">Copy all text</button>
+    <button id="exportBtn" class="pill sm" type="button">Export</button>
+    <button id="presentBtn" class="pill dark sm" type="button">Present</button>
+  </div>
+</section>
+<main id="wall" class="wall"></main>
+<footer class="foot"><button id="delBoard" class="linkbtn" type="button">Delete this board</button></footer>
+<datalist id="plats"><option>Meta Feed</option><option>Meta Stories</option><option>Meta Reels</option><option>Instagram Feed</option><option>Instagram Reels</option><option>TikTok</option><option>LinkedIn Sponsored</option><option>Google Display</option><option>Google PMax</option><option>YouTube Shorts</option><option>Email</option><option>Website</option></datalist>
+<div id="drop" class="drop">Drop to add to this board</div>
+
+<div id="present" class="present" hidden>
+  <div class="ptop">
+    <div class="pt"><span id="pClient"></span><span id="pName"></span></div>
+    <div class="pctl"><button id="pLayout" class="pill sm" type="button">Grid view</button><button id="pCopy" class="pill sm" type="button">Hide copy</button><button id="pExit" class="pill dark sm" type="button">Exit</button></div>
+  </div>
+  <div id="pWall" class="pwall row"></div>
+  <div class="pnav"><button id="pPrev" type="button" aria-label="Previous">‹</button><button id="pNext" type="button" aria-label="Next">›</button></div>
+</div>
+
+<div id="lb" class="lb" hidden>
+  <div class="lbm" id="lbm"></div>
+  <div class="lbc"><div id="lbc"></div><div class="lbn"><button id="lbPrev" class="pill sm" type="button">‹ Prev</button><button id="lbNext" class="pill sm" type="button">Next ›</button><button id="lbClose" class="pill dark sm" type="button">Close</button></div></div>
+</div>
+
+<div id="login" class="login" hidden>
+  <form id="fLogin">
+    <span class="logo" aria-hidden="true"><b><i></i><i></i><i></i></b>Review Board</span>
+    <h1>Present your creative, beautifully</h1>
+    <p>Sign in to build boards. Clients get their own links and never see this page.</p>
+    <div class="lfield">
+      <input id="pw" type="password" autocomplete="current-password" placeholder="Password" aria-label="Password" required>
+      <button class="pill dark" type="submit">Sign in</button>
+    </div>
+    <div class="err" id="loginErr" role="alert"></div>
+  </form>
+</div>
+
+<dialog id="dlgBoard"><form method="dialog" id="fBoard">
+  <h2>New board</h2><p>One board per campaign or review round. Each board gets its own client link.</p>
+  <input id="nbClient" placeholder="Client (e.g. BREEZE)" autocomplete="off">
+  <input id="nbName" placeholder="Board name (e.g. Q1 Meta concepts, round 2)" autocomplete="off" required>
+  <div class="dact"><button value="cancel" class="pill ghost" type="button" id="nbCancel">Cancel</button><button class="pill dark" value="ok" type="submit">Create board</button></div>
+</form></dialog>
+
+<dialog id="dlgPaste"><form method="dialog" id="fPaste">
+  <h2>Paste ad copy</h2>
+  <p>Copy rows straight from Google Sheets or Excel. Columns: file name, placement, headline, primary text, CTA (a header row with those names works too). Rows match cards by file name, otherwise in board order.</p>
+  <textarea id="pasteIn" placeholder="air-test-kit-v1	Meta Feed	Know what you're breathing	Lab-grade indoor air testing...	Shop Now"></textarea>
+  <div class="dact"><button type="button" class="pill ghost" id="pCancel">Cancel</button><button class="pill dark" type="submit">Apply copy</button></div>
+</form></dialog>
+
+<dialog id="dlgExport"><form method="dialog" id="fExport">
+  <h2>Export presentation</h2>
+  <p><span id="xScope">Every asset on this board</span>, one per page, with its copy beside it. Videos appear as a still frame with a link to watch them online.<span id="xMissing"></span></p>
+  <div class="xfmt">
+    <label class="xopt"><input type="radio" name="xf" value="pdf" checked><span><b>PDF</b>Polished pages, ready to send or present</span></label>
+    <label class="xopt"><input type="radio" name="xf" value="docx"><span><b>Word</b>Editable text and images</span></label>
+  </div>
+  <div class="xchk">
+    <label><input type="checkbox" id="xCover" checked> Cover page</label>
+    <label><input type="checkbox" id="xCopy" checked> Ad copy</label>
+    <label><input type="checkbox" id="xNotes"> Internal notes</label>
+  </div>
+  <div id="xStatus" class="xstatus" role="status"></div>
+  <div class="dact"><button type="button" class="pill ghost" id="xCancel">Cancel</button><button class="pill dark" type="submit" id="xGo">Create file</button></div>
+</form></dialog>
+
+<dialog id="dlgText"><h2>Board text</h2><p>Your browser blocked the clipboard. Select all and copy from here.</p><textarea id="txtOut" readonly></textarea><div class="dact"><button type="button" class="pill dark" id="txtClose">Done</button></div></dialog>

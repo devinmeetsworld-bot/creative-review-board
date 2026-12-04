@@ -1,0 +1,17 @@
+{
+  "name": "creative-review-board",
+  "private": true,
+  "type": "module",
+  "description": "Present marketing graphics, reels and ad copy side by side, with private client links. Runs on Cloudflare Workers + D1 + KV.",
+  "scripts": {
+    "build": "node build.mjs",
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "4.170.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
