@@ -281,9 +281,28 @@ const shown=()=>{const b=cur();return b?b.items.filter(i=>i.url&&passes(i)):[]};
 addEventListener('scroll',()=>$('#nav').classList.toggle('scrolled',scrollY>8),{passive:true});
 function sizeP(){
   const grid=pWall.classList.contains('grid'),copy=!P.classList.contains('hidecopy');
-  let H=grid?Math.max(220,Math.min(520,innerHeight*.44)):innerHeight-(copy?330:150);H=Math.max(200,H);
-  for(const c of pWall.querySelectorAll('.pcard')){const r=+c.dataset.r;let h=H;if(h*r>innerWidth-40)h=(innerWidth-40)/r;const w=Math.round(h*r);c.style.width=Math.max(w,copy?220:0)+'px';const m=c.firstElementChild;m.style.width=w+'px';m.style.height=Math.round(h)+'px'}
+  const cards=[...pWall.querySelectorAll('.pcard')];
+  for(const c of cards){const pc=c.querySelector('.pc');if(pc){pc.style.maxHeight='';pc.classList.remove('clip','end')}}
+  const set=(c,H)=>{const r=+c.dataset.r;let h=H;if(h*r>innerWidth-40)h=(innerWidth-40)/r;const w=Math.round(h*r);c.style.width=Math.max(w,copy?Math.min(340,innerWidth-40):0)+'px';const m=c.firstElementChild;m.style.width=w+'px';m.style.height=Math.round(h)+'px';return h};
+  if(grid){const H=Math.max(220,Math.min(520,innerHeight*.44));cards.forEach(c=>set(c,H));return}
+  // Row view: every card shares one media height, and media + copy must fit the visible area.
+  const cs=getComputedStyle(pWall),GAP=12;
+  const avail=Math.max(240,pWall.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom));
+  let H=copy?avail*.74:avail;
+  if(copy){
+    const floor=Math.max(160,avail*.5);
+    for(let k=0;k<8;k++){ // shrink until the longest copy fits (copy reflows as widths change)
+      let need=H;
+      for(const c of cards){const h=set(c,H),pc=c.querySelector('.pc'),ch=pc?pc.scrollHeight:0;if(ch&&h+GAP+ch>avail)need=Math.min(need,avail-GAP-ch)}
+      if(need>=H-1)break;
+      H=Math.max(floor,need);if(H===floor&&k>0)break;
+    }
+    for(const c of cards){const h=set(c,H),pc=c.querySelector('.pc');
+      if(pc&&h+GAP+pc.scrollHeight>avail+1){pc.style.maxHeight=Math.max(72,Math.floor(avail-GAP-h))+'px';pc.classList.add('clip')}}
+  }else cards.forEach(c=>set(c,H));
 }
+// very long copy scrolls inside its card; drop the fade once the reader reaches the end
+pWall.addEventListener('scroll',e=>{const pc=e.target;if(pc.classList&&pc.classList.contains('clip'))pc.classList.toggle('end',pc.scrollTop+pc.clientHeight>=pc.scrollHeight-2)},true);
 function openPresent(){
   const b=cur(),items=shown();if(!b||!items.length)return;
   $('#pClient').textContent=b.client;$('#pName').textContent=b.name;

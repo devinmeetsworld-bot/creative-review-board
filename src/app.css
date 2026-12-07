@@ -133,6 +133,8 @@ button,input,textarea,select{font:inherit;color:inherit}
 .pc p{margin:0;white-space:pre-line;color:#3a3a44;line-height:1.5}
 .pc .cta{justify-self:start;margin-top:6px;padding:5px 14px;border-radius:999px;background:var(--ink);color:#fff;font-size:12.5px;font-weight:600}
 .hidecopy .pc{display:none}
+.pc.clip{overflow-y:auto;overscroll-behavior:contain;padding-right:6px;-webkit-mask-image:linear-gradient(#000 80%,transparent);mask-image:linear-gradient(#000 80%,transparent);scrollbar-width:thin}
+.pc.clip.end{-webkit-mask-image:none;mask-image:none}
 .pnav{position:absolute;right:max(3vw,16px);bottom:18px;display:flex;gap:8px}
 .grid~.pnav{display:none}
 .pnav button{width:46px;padding:0;font-size:20px;background:rgba(255,255,255,.9)}
@@ -142,7 +144,7 @@ button,input,textarea,select{font:inherit;color:inherit}
 .lb[hidden]{display:none}
 .lbm{display:grid;place-items:center;min-height:0}
 .lbm img,.lbm video{max-width:100%;max-height:calc(100vh - 56px);border-radius:16px;box-shadow:0 24px 60px -24px rgba(40,40,90,.45)}
-.lbc{align-self:center;display:grid;gap:12px}
+.lbc{align-self:center;display:grid;gap:12px;max-height:calc(100vh - 56px);overflow-y:auto;overscroll-behavior:contain}
 .lbc .pc{font-size:16px}.lbc .pc h3{font-size:22px}
 .meta{font-size:12.5px;color:var(--mute)}
 .lbn{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
