@@ -78,6 +78,10 @@ button,input,textarea,select{font:inherit;color:inherit}
 .card:hover{box-shadow:var(--shadow);border-color:#e2e2ea}
 .card.over{box-shadow:0 0 0 2px var(--acc)}.card.dragging{opacity:.4}
 .media{position:relative;display:grid;place-items:center;overflow:hidden;max-height:78vh;border-radius:var(--r-in);background:var(--field);cursor:grab}
+.media.zoomable{cursor:zoom-in}
+.media img{transition:transform .35s ease}.media.zoomable:hover img{transform:scale(1.025)}
+.zoom{position:absolute;right:10px;bottom:10px;display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:rgba(17,17,20,.78);color:#fff;font-size:12px;font-weight:600;opacity:0;transform:translateY(4px);transition:opacity .2s,transform .2s;pointer-events:none;backdrop-filter:blur(6px)}
+.media.zoomable:hover .zoom,.media.zoomable:focus-visible .zoom{opacity:1;transform:none}
 .media img,.media video{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}
 .badge{position:absolute;left:10px;top:10px;padding:4px 10px;border-radius:999px;font-size:11.5px;font-weight:600;background:rgba(255,255,255,.88);color:var(--ink);backdrop-filter:blur(6px);white-space:nowrap}
 .badge.warn{background:var(--danger);color:#fff}
@@ -147,7 +151,9 @@ button,input,textarea,select{font:inherit;color:inherit}
 .lbc{align-self:center;display:grid;gap:12px;max-height:calc(100vh - 56px);overflow-y:auto;overscroll-behavior:contain}
 .lbc .pc{font-size:16px}.lbc .pc h3{font-size:22px}
 .meta{font-size:12.5px;color:var(--mute)}
+.lbt{font-size:clamp(20px,2vw,26px);font-weight:600;letter-spacing:-.01em;line-height:1.2;margin-top:-4px}
 .lbn{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+#lbClose{position:absolute;top:18px;right:max(3vw,18px);z-index:2}
 
 /* ---- dialogs ---- */
 dialog{border:0;border-radius:28px;background:#fff;color:var(--ink);padding:30px;width:min(600px,94vw);box-shadow:0 40px 100px -30px rgba(40,40,90,.45)}

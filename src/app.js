@@ -102,7 +102,7 @@ function badge(it){
 function cardHTML(it){
   const m=it.url?mediaTag(it,'edit')+badge(it):`<div class="miss"><div>Drop the file to restore it<b>${esc(it.file||it.title)}</b></div></div>`;
   return `<article class="card" data-id="${esc(it.id)}">
-  <div class="media" draggable="true" style="aspect-ratio:${+it.w||1}/${+it.h||1}">${m}<button class="x" type="button" data-act="del">Remove</button></div>
+  <div class="media${it.url?' zoomable':''}" draggable="true" style="aspect-ratio:${+it.w||1}/${+it.h||1}"${it.url?` tabindex="0" role="button" aria-label="Preview ${esc(it.title||it.file||'asset')}"`:''}>${m}${it.url?'<span class="zoom" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>Preview</span>':''}<button class="x" type="button" data-act="del">Remove</button></div>
   <div class="copy">
     <input class="ti" data-f="title" value="${esc(it.title)}" placeholder="Concept name" aria-label="Concept name">
     <div class="row2"><input data-f="platform" list="plats" value="${esc(it.platform)}" placeholder="Placement" aria-label="Placement"><input data-f="cta" value="${esc(it.cta)}" placeholder="CTA" aria-label="CTA"></div>
@@ -152,6 +152,9 @@ wall.addEventListener('click',async e=>{
   b.items=b.items.filter(i=>i!==it);save(b,true);renderWall(true);
   if(it.media)try{await api('/api/media/'+it.media,{method:'DELETE'})}catch(err){}
 });
+function previewFrom(el){const m=el.closest('.media.zoomable');if(!m)return false;const it=itemOf(m);if(!it||!it.url||it.uploading)return false;const i=shown().findIndex(x=>x.id===it.id);if(i<0)return false;openLB(i);return true}
+wall.addEventListener('click',e=>{if(e.target.closest('[data-act]'))return;previewFrom(e.target)});
+wall.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.classList.contains('zoomable')){e.preventDefault();previewFrom(e.target)}});
 wall.addEventListener('mouseover',e=>{const v=e.target.closest('.media')?.querySelector('video');if(v&&v.paused)v.play().catch(()=>{})});
 wall.addEventListener('mouseout',e=>{const m=e.target.closest('.media');if(m&&!m.contains(e.relatedTarget)){const v=m.querySelector('video');if(v)v.pause()}});
 let dragId=null;
@@ -326,10 +329,16 @@ const LB=$('#lb');let li=0;
 function openLB(i){
   const items=shown();if(!items.length)return;li=(i+items.length)%items.length;const it=items[li];const u=esc(safeUrl(it.url));
   $('#lbm').innerHTML=it.kind==='video'?`<video src="${u}" controls autoplay loop playsinline></video>`:`<img src="${u}" alt="${esc(it.title)}">`;
-  $('#lbc').innerHTML=`<div class="meta">${li+1} of ${items.length} · ${esc(fmt(it.w,it.h))} · ${esc(it.title||it.file)}</div>${pcHTML(it)}`;
-  LB.hidden=false;for(const v of pWall.querySelectorAll('video'))v.pause();
+  $('#lbc').innerHTML=`<div class="meta">${li+1} of ${items.length} · ${esc(fmt(it.w,it.h))}${it.kind==='video'?' · Video':''}</div><div class="lbt">${esc(it.title||it.file||'Untitled')}</div>${pcHTML(it)}`;
+  $('#lbPresent').hidden=!P.hidden;
+  if(LB.hidden){LB.hidden=false;lbReturn=document.activeElement;setTimeout(()=>$('#lbClose').focus(),0)}
+  for(const v of pWall.querySelectorAll('video'))v.pause();
+  for(const v of wall.querySelectorAll('video'))v.pause();
 }
-function closeLB(){LB.hidden=true;$('#lbm').innerHTML='';for(const v of pWall.querySelectorAll('video'))v.play().catch(()=>{})}
+let lbReturn=null;
+function closeLB(){LB.hidden=true;$('#lbm').innerHTML='';if(!P.hidden)for(const v of pWall.querySelectorAll('video'))v.play().catch(()=>{});if(lbReturn&&P.hidden&&document.contains(lbReturn))lbReturn.focus();lbReturn=null}
+$('#lbPresent').addEventListener('click',()=>{const at=li;LB.hidden=true;$('#lbm').innerHTML='';lbReturn=null;openPresent();
+  requestAnimationFrame(()=>{const c=pWall.querySelectorAll('.pcard')[at];if(c)c.scrollIntoView({behavior:'instant',inline:'center',block:'nearest'})})});
 $('#lbPrev').addEventListener('click',()=>openLB(li-1));$('#lbNext').addEventListener('click',()=>openLB(li+1));$('#lbClose').addEventListener('click',closeLB);
 LB.addEventListener('click',e=>{if(e.target===LB||e.target.id==='lbm')closeLB()});
 addEventListener('keydown',e=>{
