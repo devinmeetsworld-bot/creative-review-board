@@ -56,9 +56,11 @@ function createBoard(name,client){
   S.boards.set(b.id,b);select(b.id);save(b,true);return b;
 }
 function select(id){
-  S.cur=id;
-  if(id&&location.hash!=='#'+id)history.replaceState(null,'','#'+id);
-  renderBar();renderWall(true);
+  if(!id||!S.boards.has(id)){go('#/');return}
+  const changed=S.cur!==id;S.cur=id;S.view='board';
+  if(changed){S.sel.clear();S.filter='all'}
+  if(location.hash!=='#'+id)history.pushState(null,'','#'+id);
+  showView();renderBar();renderWall(true);if(changed)scrollTo(0,0);
 }
 const sorted=()=>[...S.boards.values()].sort((a,b)=>b.created-a.created);
 function renderLink(){
@@ -67,12 +69,7 @@ function renderLink(){
   const u=location.origin+'/s/'+b.share;row.hidden=false;$('#linkTxt').textContent=u;$('#openLink').href=u;
 }
 function renderBar(){
-  const bs=sorted();
-  const groups=new Map();
-  for(const b of bs){const c=canonClient(b.client||'')||'';if(!groups.has(c))groups.set(c,[]);groups.get(c).push(b)}
-  const keys=[...groups.keys()].sort((a,c)=>!a?1:!c?-1:a.localeCompare(c,undefined,{sensitivity:'base'}));
-  const opt=b=>{const n=suggFor(b.id).length;return `<option value="${esc(b.id)}"${b.id===S.cur?' selected':''}>${esc(b.name||'Untitled board')}${n?` · ${n} edit${n===1?'':'s'} to review`:''}</option>`};
-  $('#boardSel').innerHTML=bs.length?keys.map(k=>`<optgroup label="${esc(k||'No client')}">${groups.get(k).map(opt).join('')}</optgroup>`).join(''):'<option>No boards yet</option>';
+  renderNav();
   const b=cur();
   if(document.activeElement!==$('#bClient'))$('#bClient').value=b?b.client:'';
   if(document.activeElement!==$('#bName')){$('#bName').value=b?b.name:'';fitTitle()}
@@ -82,7 +79,7 @@ function renderBar(){
   renderChips(b);
   const pend=b?suggFor(b.id).length:0,sb=$('#suggBar');sb.hidden=!pend;
   sb.innerHTML=pend?`<span class="dot" aria-hidden="true"></span>${pend} suggested copy edit${pend===1?'':'s'} waiting for your review <b>Review</b>`:'';
-  $('#copyText').disabled=!b||!b.items.length;$('#groupBtn').disabled=!b||b.items.filter(i=>!(i.set||'').trim()).length<2;$('#delBoard').disabled=!b;$('#presentBtn').disabled=$('#exportBtn').disabled=!b||!b.items.some(i=>safeUrl(i.url)&&!i.uploading);
+  $('#copyText').disabled=!b||!b.items.length;renderUndo();$('#groupBtn').disabled=!b||b.items.length<2;$('#delBoard').disabled=!b;$('#presentBtn').disabled=$('#exportBtn').disabled=!b||!b.items.some(i=>safeUrl(i.url)&&!i.uploading);
   renderLink();
 }
 
@@ -128,48 +125,28 @@ function renderWall(force){
   const key=JSON.stringify([S.cur,S.loaded,S.filter,[...S.analyzing].join(),suggFor(S.cur).map(x=>x.id).join(),b&&b.items.map(i=>[i.id,i.url,i.uploading,i.failed,i.title,i.platform,i.headline,i.primary,i.cta,i.notes,i.set,i.ad])]);
   if(!force&&key===S.lastKey){renderBar();return}
   S.lastKey=key;
-  wall.innerHTML=b&&b.items.length?buildUnits(b.items.filter(passes)).map(u=>u.set?setHTML(u):adCardHTML(u.ads[0])).join(''):emptyHTML();
+  wall.innerHTML=b&&b.items.length?wallHTML(buildUnits(b.items.filter(passes))):emptyHTML();syncSel();
+  const tip=$('#wallTip'),nA=b?buildUnits(b.items).length:0;tip.hidden=!(b&&nA>2&&!setNames(b).length);tip.innerHTML='Tip: tick the box on a card (Shift-click for a range) to select ads, then choose <b>Move to ad set</b>. Or click <b>Auto-group</b>.';
   const f2=$('#fileIn2');if(f2)f2.addEventListener('change',e=>{addFiles(e.target.files);e.target.value=''});
   renderBar();
 }
 function updateProgress(it){const c=wall.querySelector(`.card[data-id="${CSS.escape(it.id)}"] .prog i`);if(c)c.style.width=Math.round((it.pct||0)*100)+'%'}
 const itemOf=el=>{const c=el.closest('.card'),b=cur();return c&&b?b.items.find(i=>i.id===c.dataset.id):null};
+wall.addEventListener('focusin',e=>{if(e.target.matches('[data-f],input.setn'))S.editSnap=false});
+wall.addEventListener('input',e=>{if(e.target.matches('[data-f],input.setn')&&!S.editSnap&&cur()){S.editSnap=true;snap(cur(),e.target.matches('.setn')?'Rename ad set':'Edit copy')}});
 wall.addEventListener('input',e=>{const f=e.target.dataset.f,it=itemOf(e.target);if(!f||!it)return;for(const s of siblings(cur(),it))s[f]=e.target.value;save(cur())});
 wall.addEventListener('focusout',()=>setTimeout(()=>{if(S.deferred&&!wall.contains(document.activeElement))renderWall()},0));
 wall.addEventListener('click',async e=>{
   const x=e.target.closest('[data-act=del]');if(!x)return;
   if(!x.classList.contains('arm')){x.classList.add('arm');x.textContent='Confirm remove';setTimeout(()=>{x.classList.remove('arm');x.textContent='Remove'},3000);return}
   const b=cur(),it=itemOf(x);if(!b||!it)return;
-  b.items=b.items.filter(i=>i!==it);save(b,true);renderWall(true);
-  if(it.media)try{await api('/api/media/'+it.media,{method:'DELETE'})}catch(err){}
+  snap(b,'Remove a graphic');b.items=b.items.filter(i=>i!==it);save(b,true);renderWall(true);renderBar();toast('Removed. ','undo');
 });
 function previewFrom(el){const m=el.closest('.media.zoomable');if(!m)return false;const it=itemOf(m);if(!it||!it.url||it.uploading)return false;const i=shownAds().findIndex(a=>a.items.includes(it));if(i<0)return false;S.tab[adKey(it)]=it.id;openLB(i);return true}
 wall.addEventListener('click',e=>{if(e.target.closest('[data-act]'))return;previewFrom(e.target)});
 wall.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.classList.contains('zoomable')){e.preventDefault();previewFrom(e.target)}});
 wall.addEventListener('mouseover',e=>{const v=e.target.closest('.media')?.querySelector('video');if(v&&v.paused)v.play().catch(()=>{})});
 wall.addEventListener('mouseout',e=>{const m=e.target.closest('.media');if(m&&!m.contains(e.relatedTarget)){const v=m.querySelector('video');if(v)v.pause()}});
-let dragAd=null;
-const dropTarget=e=>e.target.closest('.card')||e.target.closest('.set');
-wall.addEventListener('dragstart',e=>{const c=e.target.closest('.card');if(!c)return;dragAd=c.dataset.ad;c.classList.add('dragging');e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',dragAd)});
-wall.addEventListener('dragend',()=>{dragAd=null;for(const c of wall.querySelectorAll('.dragging,.over'))c.classList.remove('dragging','over')});
-wall.addEventListener('dragover',e=>{if(!dragAd)return;const t=dropTarget(e);if(!t)return;e.preventDefault();for(const o of wall.querySelectorAll('.over'))if(o!==t)o.classList.remove('over');t.classList.add('over')});
-wall.addEventListener('drop',e=>{
-  if(!dragAd)return;e.preventDefault();e.stopPropagation();
-  const b=cur(),t=dropTarget(e);if(!b||!t)return;
-  const moving=b.items.filter(i=>adKey(i)===dragAd);if(!moving.length)return;
-  const rest=b.items.filter(i=>!moving.includes(i));let to,set;
-  if(t.classList.contains('card')){
-    if(t.dataset.ad===dragAd)return;
-    const idx=rest.map((i,k)=>adKey(i)===t.dataset.ad?k:-1).filter(k=>k>=0);if(!idx.length)return;
-    const r=t.getBoundingClientRect();to=e.clientX>r.left+r.width/2?idx[idx.length-1]+1:idx[0];set=rest[idx[0]].set||'';
-  }else{
-    const idx=rest.map((i,k)=>sameSet(i.set,t.dataset.set)?k:-1).filter(k=>k>=0);to=idx.length?idx[idx.length-1]+1:rest.length;set=t.dataset.set;
-  }
-  const moved=!sameSet(moving[0].set,set);
-  for(const i of moving)i.set=set;rest.splice(to,0,...moving);b.items=rest;normalizeOrder(b);save(b,true);renderWall(true);
-  if(moved){say(set?`Moved into “${set}”.`:'Moved out of the ad set.');setTimeout(()=>say(''),3000)}
-});
-
 /* ---------- adding files ---------- */
 function dims(file){return new Promise(res=>{const u=URL.createObjectURL(file);
   if(file.type.startsWith('video')){const v=document.createElement('video');v.preload='metadata';v.muted=true;const t=setTimeout(()=>res({w:1080,h:1920,u}),6000);v.onloadedmetadata=()=>{clearTimeout(t);res({w:v.videoWidth||1080,h:v.videoHeight||1920,u})};v.onerror=()=>{clearTimeout(t);res({w:1080,h:1920,u})};v.src=u}
@@ -180,7 +157,8 @@ async function addFiles(list){
   const files=all.filter(f=>TYPES.includes(f.type)).sort((a,b)=>pathOf(a).localeCompare(pathOf(b),undefined,{numeric:true}));
   const skipped=all.length-files.length;
   if(!files.length){say('Use JPG, PNG, GIF, WebP, AVIF, MP4, WebM or MOV files.');return}
-  const b=cur()||createBoard('Untitled board','');
+  const b=(S.view==='board'&&cur())||createBoard('Untitled board',S.view==='brand'?S.brand:'');
+  snap(b,files.length===1?'Add a file':`Add ${files.length} files`);
   const jobs=[],fresh=[];let restored=0;
   for(const f of files){
     const d=await dims(f);
@@ -201,7 +179,8 @@ async function addFiles(list){
   if(skipped)msgs.push(`${skipped} file${skipped>1?'s were':' was'} skipped (unsupported type).`);
   say(msgs.filter(Boolean).join(' '));
   let i=0;const run=async()=>{while(i<jobs.length){const[f,it]=jobs[i++];
-    try{const r=await upload(f,p=>{it.pct=p;updateProgress(it)});it.media=r.media;it.url=r.url;it.localOnly=false;it.restoring=false;save(b)}
+    try{const r=await upload(f,p=>{it.pct=p;updateProgress(it)});it.media=r.media;it.url=r.url;it.localOnly=false;it.restoring=false;save(b);
+      if(!b.items.includes(it)&&!hist(b.id).future.some(st=>st.items.some(x=>x.id===it.id)))api('/api/media/'+r.media,{method:'DELETE'}).catch(()=>{})}
     catch(e){it.failed=e.code==='too_large'?'Over 25 MB · this session only':'Upload failed · this session only'}
     it.uploading=false;renderWall()}};
   await Promise.all([run(),run(),run()]);
@@ -228,13 +207,12 @@ async function filesFromDrop(dt){
 addEventListener('drop',e=>{if(!hasFiles(e))return;e.preventDefault();dz=0;drop.classList.remove('on');if($('#login').hidden)filesFromDrop(e.dataTransfer).then(addFiles)});
 
 /* ---------- toolbar ---------- */
-$('#boardSel').addEventListener('change',e=>{if(S.boards.has(e.target.value))select(e.target.value)});
 $('#size').addEventListener('input',e=>{wall.style.setProperty('--w',e.target.value+'px');try{localStorage.setItem('rb-size',e.target.value)}catch(x){}});
 $('#showCopy').addEventListener('change',e=>document.body.classList.toggle('nocopy',!e.target.checked));
-for(const k of ['client','name'])$('#b'+k[0].toUpperCase()+k.slice(1)).addEventListener('input',e=>{const b=cur();if(!b)return;b[k]=e.target.value;save(b);const o=$('#boardSel').selectedOptions[0];if(o&&k==='name')o.textContent=b.name||'Untitled board'});
+for(const k of ['client','name']){const el=$('#b'+k[0].toUpperCase()+k.slice(1));el.addEventListener('focus',()=>{el._snapped=false});el.addEventListener('input',e=>{const b=cur();if(!b)return;if(!el._snapped){el._snapped=true;snap(b,k==='name'?'Rename board':'Change brand')}b[k]=e.target.value;save(b);clearTimeout(S.navT);S.navT=setTimeout(renderNav,400)})}
 $('#bClient').addEventListener('change',()=>renderBar());
 const dB=$('#dlgBoard');
-$('#newBoard').addEventListener('click',()=>{$('#nbName').value='';$('#nbClient').value=cur()?cur().client:'';dB.showModal();$('#nbName').focus()});
+$('#newBoard').addEventListener('click',()=>{$('#nbName').value='';$('#nbClient').value=S.view==='brand'?S.brand:S.view==='board'&&cur()?cur().client:'';dB.showModal();$('#nbName').focus()});
 $('#nbCancel').addEventListener('click',()=>dB.close());
 $('#fBoard').addEventListener('submit',e=>{e.preventDefault();createBoard($('#nbName').value.trim(),canonClient($('#nbClient').value));dB.close()});
 let delArm=0;
@@ -243,7 +221,7 @@ $('#delBoard').addEventListener('click',async e=>{
   if(Date.now()-delArm>3000){delArm=Date.now();btn.textContent='Click again to delete';setTimeout(()=>btn.textContent='Delete board',3000);return}
   btn.textContent='Delete board';
   try{await api('/api/boards/'+b.id,{method:'DELETE'})}catch(x){say('Couldn’t delete that board. Try again.');return}
-  S.boards.delete(b.id);const n=sorted()[0];select(n?n.id:null);
+  S.boards.delete(b.id);S.cur=null;go(b.client&&[...S.boards.values()].some(x=>sameSet(x.client,b.client))?'#/brand/'+encodeURIComponent(canonClient(b.client)):'#/');
 });
 function boardText(b){
   let n=0;const ad=a=>{const it=a.items[0];n++;return [`${n}. ${it.title||it.file} (${a.items.map(x=>fmt(x.w,x.h)).join(', ')}${it.platform?' · '+it.platform:''})`,it.headline&&'Headline: '+it.headline,it.primary&&'Primary text: '+it.primary,it.cta&&'CTA: '+it.cta].filter(Boolean).join('\n')};
@@ -282,7 +260,7 @@ const dP=$('#dlgPaste');
 $('#pasteBtn').addEventListener('click',()=>{if(!cur()||!cur().items.length){say('Add some graphics first, then paste the copy that goes with them.');return}$('#pasteIn').value='';dP.showModal();$('#pasteIn').focus()});
 $('#pCancel').addEventListener('click',()=>dP.close());
 $('#fPaste').addEventListener('submit',e=>{
-  e.preventDefault();const b=cur();const rows=parseRows($('#pasteIn').value);dP.close();if(!b||!rows.length)return;
+  e.preventDefault();const b=cur();const rows=parseRows($('#pasteIn').value);dP.close();if(!b||!rows.length)return;snap(b,'Paste copy');
   let cols=['file','platform','headline','primary','cta'];
   const h=rows[0].map(c=>c.toLowerCase());
   if(h.some(c=>/headline|file|primary|cta|placement/.test(c))){rows.shift();cols=h.map(c=>/file|asset|creative|name|concept/.test(c)?'file':/platform|placement|channel/.test(c)?'platform':/headline|title/.test(c)?'headline':/primary|body|text|copy|description/.test(c)?'primary':/cta|button|call/.test(c)?'cta':/note/.test(c)?'notes':'')}
@@ -504,7 +482,7 @@ $('#rvList').addEventListener('click',async e=>{
   for(const x of art.querySelectorAll('button'))x.disabled=true;art.querySelector('.sgerr').textContent='';
   try{
     await api('/api/suggestions/'+sg.id,{method:'POST',json:{action:accept?'accept':'reject',applied}});
-    if(accept&&it){for(const s2 of siblings(b,it))Object.assign(s2,applied);save(b,true)}
+    if(accept&&it){snap(b,'Accept suggested edit');for(const s2 of siblings(b,it))Object.assign(s2,applied);save(b,true)}
     S.sugg=S.sugg.filter(x=>x.id!==sg.id);
     art.classList.add('done');art.innerHTML=`<p class="sgres">${accept?'Accepted. The copy on the card is updated.':'Rejected. The copy stays as it was.'}</p>`;
     setTimeout(()=>{if($('#dlgReview').open)renderReview()},1100);
@@ -526,12 +504,10 @@ async function load(){
   try{
     const d=await api('/api/boards');
     S.boards=new Map(d.boards.map(b=>[b.id,b]));S.loaded=true;loadSugg();
-    const h=location.hash.slice(1);
-    S.cur=S.boards.has(h)?h:(sorted()[0]||{}).id||null;
-    renderBar();renderWall(true);
+    route();
   }catch(e){if(e.code!=='unauthorized'&&e.code!=='not_configured')say('Couldn’t load your boards. Reload the page to try again.')}
 }
-addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(h&&S.boards.has(h)&&h!==S.cur)select(h)});
+addEventListener('hashchange',route);addEventListener('popstate',route);
 try{const s=localStorage.getItem('rb-size');if(s){$('#size').value=s;wall.style.setProperty('--w',s+'px')}}catch(e){}
-renderBar();renderWall(true);load();
+showView();renderBar();renderWall(true);load();
 }

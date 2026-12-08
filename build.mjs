@@ -6,7 +6,7 @@ const src = (f) => readFileSync(new URL(`./src/${f}`, import.meta.url), 'utf8');
 
 const css = src('app.css');
 const START = '/* ---------- start ---------- */';
-const appJs = src('app.js').replace(START, src('export.js') + '\n' + src('adsets.js') + '\n' + START);
+const appJs = src('app.js').replace(START, src('export.js') + '\n' + src('adsets.js') + '\n' + src('home.js') + '\n' + START);
 
 const app = `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
