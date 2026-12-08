@@ -68,6 +68,7 @@ function cleanItems(items) {
       w: num(i && i.w), h: num(i && i.h),
       file: str(i && i.file, 300), title: str(i && i.title, 300), platform: str(i && i.platform, 200),
       headline: str(i && i.headline, 1000), primary: str(i && i.primary, 8000), cta: str(i && i.cta, 200), notes: str(i && i.notes, 4000),
+      set: str(i && i.set, 200).trim(), ad: /^[a-z0-9]{4,48}$/.test(i && i.ad) ? i.ad : '',
     };
   });
 }
@@ -135,7 +136,7 @@ function rowToSuggestion(r) {
 function sharePage(board, pending = {}) {
   const data = {
     client: board.client, name: board.name,
-    items: board.items.filter((i) => i.url).map(({ id, kind, w, h, url, title, platform, headline, primary, cta }) => ({ id, kind, w, h, src: url, title, platform, headline, primary, cta, pending: pending[id] || 0 })),
+    items: board.items.filter((i) => i.url).map(({ id, kind, w, h, url, title, platform, headline, primary, cta, set, ad }) => ({ id, kind, w, h, src: url, title, platform, headline, primary, cta, set, ad, pending: pending[id] || 0 })),
   };
   const safe = JSON.stringify(data).replace(/</g, '\\u003c');
   const title = ((board.client ? board.client + ' — ' : '') + board.name).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
