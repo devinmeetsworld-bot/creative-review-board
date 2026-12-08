@@ -229,3 +229,39 @@ dialog .combo input{margin-bottom:0!important;padding-right:48px!important}
 .clist li.hint{color:var(--mute);font-weight:500;cursor:default}
 .clist li.hint:hover{background:none}
 .combo.adding input{box-shadow:0 0 0 3px rgba(90,84,249,.18)!important;border-color:var(--acc)!important}
+
+/* ---- suggested copy edits ---- */
+.suggbar{min-height:40px;margin-top:6px;padding:0 8px 0 16px;gap:10px;border:1px solid #f1dca4;background:#fff8e6;color:#6b4c00;font-size:13.5px;font-weight:600;box-shadow:0 8px 24px -14px rgba(160,110,0,.4)}
+.suggbar[hidden]{display:none}
+.suggbar .dot{width:8px;height:8px;border-radius:50%;background:#e0a100;box-shadow:0 0 0 4px rgba(224,161,0,.18)}
+.suggbar b{display:inline-flex;align-items:center;min-height:30px;padding:0 14px;border-radius:999px;background:var(--ink);color:#fff;font-size:12.5px}
+.sbadge{justify-self:start;min-height:30px;padding:0 12px;margin:0 0 4px 2px;border:1px solid #f1dca4;background:#fff8e6;color:#6b4c00;font-size:12px;font-weight:600}
+.sbadge::before{content:"";width:7px;height:7px;border-radius:50%;background:#e0a100}
+dialog.review{width:min(820px,95vw);max-height:90vh;overflow:auto;padding:0}
+.rvhead{position:sticky;top:0;z-index:2;display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:26px 30px 10px;background:rgba(255,255,255,.94);backdrop-filter:blur(8px)}
+.rvhead p{margin:4px 0 0}
+.rvkey{margin:0;padding:0 30px 6px;font-size:12px;color:var(--mute);display:flex;gap:10px}
+#rvList{display:grid;gap:14px;padding:8px 30px 30px}
+.sg{border:1px solid var(--line);border-radius:20px;padding:16px 18px;background:#fff;transition:opacity .3s}
+.sg.done{background:var(--field)}
+.sgh{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.sgt{flex:none;width:52px;height:52px;border-radius:12px;overflow:hidden;background:var(--field)}
+.sgt img,.sgt video{width:100%;height:100%;object-fit:cover;display:block}
+.sgw{display:grid}.sgw b{font-size:15px}.sgw span{font-size:12.5px;color:var(--mute)}
+.sgnote{margin:0 0 10px;padding:10px 14px;border-radius:14px;background:var(--chip);font-size:13.5px;color:#3d3d52}
+.sgnote::before{content:"Note: ";font-weight:600}
+.sgwarn{margin:0 0 10px;padding:10px 14px;border-radius:14px;background:#fff4f4;border:1px solid #f6d3d6;color:#8a1c2b;font-size:13px}
+.sgf{display:grid;gap:6px;padding:10px 0;border-top:1px solid var(--line)}
+.sgf .lbl{font-size:11.5px;font-weight:600;color:var(--soft)}
+.dif{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14.5px;line-height:1.6}
+del{background:#ffe3e6;color:#9b1b2b;text-decoration:line-through;text-decoration-thickness:1.5px;border-radius:4px;padding:0 1px}
+ins{background:#ddf7e6;color:#0d6b37;text-decoration:none;border-radius:4px;padding:0 1px}
+del+ins{margin-left:3px}.fold{color:var(--soft);font-weight:600}
+.empty-f{color:var(--soft);font-style:italic}
+.sgf details summary{cursor:pointer;font-size:12.5px;font-weight:600;color:var(--acc);width:max-content}
+.sgf textarea{width:100%;margin:8px 0 0;border:1px solid var(--line);background:var(--field);border-radius:12px;padding:10px 12px;font:14px/1.5 "Montserrat",sans-serif;resize:vertical}
+.sgact{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px;padding-top:10px;border-top:1px solid var(--line)}
+.sgerr{margin-right:auto;font-size:13px;color:var(--danger)}
+.sgres{margin:0;font-size:14px;font-weight:600;color:var(--mute)}
+.rvdone{display:grid;justify-items:center;gap:8px;padding:40px 0;color:var(--mute);font-weight:600}
+.rvdone span{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#ddf7e6;color:#0d6b37;font-size:20px}

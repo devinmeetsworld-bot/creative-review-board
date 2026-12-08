@@ -40,6 +40,41 @@ footer{padding:0 4vw 36px;text-align:center;font-size:13px;color:var(--soft)}
 .empty{padding:60px 4vw;text-align:center;color:var(--mute)}
 @media(max-width:700px){.lb{grid-template-columns:1fr;overflow:auto;align-content:start}.lm img,.lm video{max-height:60vh}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+
+/* suggest an edit */
+.sugrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px;padding:0 6px}
+.sugbtn{min-height:34px;padding:0 14px;font-size:12.5px;background:#fff;border:1.5px solid var(--ink);color:var(--ink);box-shadow:none}
+.sugbtn svg{margin-right:6px}
+.pend{display:inline-flex;align-items:center;gap:6px;min-height:28px;padding:0 12px;border-radius:999px;background:#fff6df;border:1px solid #f1dca4;color:#7a5600;font-size:12px;font-weight:600}
+.pend::before{content:"";width:7px;height:7px;border-radius:50%;background:#e0a100}
+.hidecopy .wall .sugrow{display:none}
+dialog{border:0;border-radius:28px;background:#fff;color:var(--ink);padding:28px;width:min(680px,94vw);max-height:92vh;overflow:auto;box-shadow:0 40px 100px -30px rgba(40,40,90,.45)}
+dialog::backdrop{background:rgba(30,28,60,.28);backdrop-filter:blur(6px)}
+dialog h2{margin:0 0 4px;font-size:24px;font-weight:600;letter-spacing:-.01em}
+dialog .lead{margin:0 0 18px;color:var(--mute);font-size:14px}
+.fl{display:grid;gap:6px;margin-bottom:12px}
+.fl span{font-size:12.5px;font-weight:600;color:var(--mute)}
+.fl input,.fl textarea{width:100%;border:1px solid var(--line);background:var(--field);border-radius:14px;padding:11px 14px;font:15px/1.5 "Montserrat",sans-serif;color:var(--ink)}
+.fl textarea{min-height:150px;resize:vertical}
+.fl input:focus,.fl textarea:focus{outline:none;border-color:var(--chipLine);background:#fff;box-shadow:0 0 0 3px rgba(90,84,249,.14)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.preview{margin:6px 0 14px;padding:14px 16px;border-radius:16px;background:var(--field);border:1px solid var(--line);font-size:14px;line-height:1.55}
+.preview b{display:block;font-size:12px;color:var(--mute);margin-bottom:6px}
+.preview .pf{margin-top:8px}.preview .pf:first-of-type{margin-top:0}
+.preview .pf i{display:block;font-style:normal;font-size:11.5px;font-weight:600;color:var(--soft);text-transform:none}
+.dif{white-space:pre-wrap;overflow-wrap:anywhere}
+del{background:#ffe3e6;color:#9b1b2b;text-decoration:line-through;text-decoration-thickness:1.5px;border-radius:4px;padding:0 1px}
+ins{background:#ddf7e6;color:#0d6b37;text-decoration:none;border-radius:4px;padding:0 1px}
+del+ins{margin-left:3px}.fold{color:var(--soft);font-weight:600}
+.dact{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.dact .go{background:var(--ink);border-color:var(--ink);color:#fff}
+.dact button{background:#fff;border:1.5px solid var(--ink);color:var(--ink);min-height:42px;padding:0 20px;font-size:14px;box-shadow:none}
+.dact .go{background:var(--ink);color:#fff}
+.msg{min-height:20px;font-size:13.5px;color:#9b1b2b;margin:0 0 8px}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:20;padding:12px 20px;border-radius:999px;background:var(--ink);color:#fff;font-size:14px;font-weight:600;box-shadow:0 18px 40px -16px rgba(0,0,0,.5)}
+.toast[hidden]{display:none}
+@media(max-width:560px){.two{grid-template-columns:1fr}dialog{padding:22px}}
 </style></head><body>
 <div class="glow" aria-hidden="true"><i class="g1"></i><i class="g2"></i></div>
 <header>
@@ -53,7 +88,23 @@ footer{padding:0 4vw 36px;text-align:center;font-size:13px;color:var(--soft)}
 </header>
 <main class="wall" id="w"></main>
 <footer id="f"></footer>
-<div class="lb" id="lb" role="dialog" aria-modal="true"><div class="lm" id="lm"></div><div class="lc"><div id="lt"></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button id="pv" type="button">‹ Prev</button><button id="nx" type="button">Next ›</button><button id="cl" type="button">Close</button></div></div></div>
+<div class="lb" id="lb" role="dialog" aria-modal="true"><div class="lm" id="lm"></div><div class="lc"><div id="lt"></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button id="pv" type="button">‹ Prev</button><button id="nx" type="button">Next ›</button><button id="lsg" type="button">Suggest an edit</button><button id="cl" type="button">Close</button></div></div></div>
+<dialog id="sd"><form id="sf" novalidate>
+  <h2>Suggest an edit</h2>
+  <p class="lead" id="sdl">Change any of the copy below. Your edit goes to the team for review before anything changes.</p>
+  <label class="fl"><span>Headline</span><input id="sh" maxlength="1000"></label>
+  <label class="fl"><span>Primary text</span><textarea id="sp" maxlength="8000"></textarea></label>
+  <div class="two">
+    <label class="fl"><span>CTA</span><input id="sc" maxlength="200"></label>
+    <label class="fl"><span>Your name</span><input id="sa" maxlength="80" autocomplete="name" required></label>
+  </div>
+  <label class="fl"><span>Note for the team (optional)</span><input id="sn" maxlength="1000" placeholder="Why this change?"></label>
+  <label class="hp" aria-hidden="true">Company<input id="shp" tabindex="-1" autocomplete="off"></label>
+  <div class="preview" id="spv" hidden></div>
+  <p class="msg" id="sm" role="alert"></p>
+  <div class="dact"><button type="button" id="sx">Cancel</button><button type="submit" class="go" id="ss">Send for review</button></div>
+</form></dialog>
+<div class="toast" id="toast" role="status" hidden></div>
 <script type="application/json" id="d">__DATA__</script>
 <script>
 {
@@ -66,10 +117,12 @@ const copy=it=>{const d=el('div','copy');if(it.platform)d.append(el('span','pl',
 $('c').textContent=D.client||'';$('n').textContent=D.name||'';
 const vids=D.items.filter(i=>i.kind==='video').length;
 $('s').textContent=D.items.length?`${D.items.length} asset${D.items.length===1?'':'s'}${vids?` · ${vids} video${vids===1?'':'s'}`:''}`:'';
+const ICON='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
+function sugRow(it,i){const r=el('div','sugrow');const b=el('button','sugbtn');b.type='button';b.innerHTML=ICON+'Suggest an edit';b.onclick=()=>openSug(i);r.append(b);if(it.pending){const p=el('span','pend',it.pending===1?'Edit awaiting review':it.pending+' edits awaiting review');r.append(p)}return r}
 const w=$('w');
 if(!D.items.length){w.replaceWith(el('p','empty','Nothing to review on this board yet.'));document.querySelector('.ctl').hidden=true}
 $('f').textContent=D.items.length?'Click any asset to see it large, with sound':'';
-D.items.forEach((it,i)=>{const c=el('div','card');c.dataset.r=(it.w||1)/(it.h||1);const m=el('div','m');m.tabIndex=0;m.setAttribute('role','button');m.setAttribute('aria-label','Open '+(it.title||'asset '+(i+1)));m.append(media(it));m.onclick=()=>open(i);m.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open(i)}};const cp=copy(it);c.append(m);if(cp.childNodes.length)c.append(cp);w.append(c)});
+D.items.forEach((it,i)=>{const c=el('div','card');c.dataset.r=(it.w||1)/(it.h||1);const m=el('div','m');m.tabIndex=0;m.setAttribute('role','button');m.setAttribute('aria-label','Open '+(it.title||'asset '+(i+1)));m.append(media(it));m.onclick=()=>open(i);m.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open(i)}};const cp=copy(it);c.append(m);if(cp.childNodes.length)c.append(cp);c.append(sugRow(it,i));w.append(c)});
 function size(){const row=w.classList.contains('row'),copyOn=!document.body.classList.contains('hidecopy');let H=row?innerHeight-(copyOn?330:200):Math.min(440,innerHeight*.5);H=Math.max(220,H);for(const c of w.querySelectorAll('.card')){const r=+c.dataset.r;let h=H;if(h*r>innerWidth-56)h=(innerWidth-56)/r;const x=Math.round(h*r);c.style.width=Math.max(x,copyOn?236:0)+16+'px';c.firstChild.style.width=x+'px';c.firstChild.style.height=Math.round(h)+'px';c.firstChild.style.justifySelf='center'}}
 size();let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(size,100)});
 const setLay=r=>{w.classList.toggle('row',r);$('lg').setAttribute('aria-pressed',!r);$('lr').setAttribute('aria-pressed',r);size()};
@@ -79,6 +132,42 @@ const lb=$('lb');let cur=0;
 function open(i){cur=(i+D.items.length)%D.items.length;const it=D.items[cur];$('lm').replaceChildren(media(it,true));$('lt').replaceChildren(el('div','meta',(cur+1)+' of '+D.items.length+(it.title?' · '+it.title:'')),copy(it));lb.classList.add('on');for(const v of w.querySelectorAll('video'))v.pause();$('cl').focus()}
 function close(){lb.classList.remove('on');$('lm').replaceChildren();for(const v of w.querySelectorAll('video'))v.play().catch(()=>{})}
 $('pv').onclick=()=>open(cur-1);$('nx').onclick=()=>open(cur+1);$('cl').onclick=close;
+
+/* ---- suggest an edit ---- */
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function diffWords(a,b){const A=a.split(/(\s+)/).filter(Boolean),B=b.split(/(\s+)/).filter(Boolean),n=A.length,m=B.length;
+  if(n*m>4e6)return[['-',a],['+',b]];const dp=Array.from({length:n+1},()=>new Uint32Array(m+1));
+  for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)dp[i][j]=A[i]===B[j]?dp[i+1][j+1]+1:Math.max(dp[i+1][j],dp[i][j+1]);
+  const out=[];const push=(t,x)=>{const l=out[out.length-1];if(l&&l[0]===t)l[1]+=x;else out.push([t,x])};let i=0,j=0;
+  while(i<n&&j<m){if(A[i]===B[j]){push('=',A[i]);i++;j++}else if(dp[i+1][j]>=dp[i][j+1])push('-',A[i++]);else push('+',B[j++])}
+  while(i<n)push('-',A[i++]);while(j<m)push('+',B[j++]);return out}
+const foldEq=x=>x.length>260?esc(x.slice(0,90))+'<span class="fold"> … </span>'+esc(x.slice(-90)):esc(x);
+const diffHTML=(a,b)=>diffWords(a||'',b||'').map(([t,x])=>t==='='?foldEq(x):t==='-'?`<del>${esc(x)}</del>`:`<ins>${esc(x)}</ins>`).join('');
+const sd=$('sd'),TOKEN=location.pathname.split('/')[2]||'';let sIdx=-1;
+const F=[['headline','sh','Headline'],['primary','sp','Primary text'],['cta','sc','CTA']];
+function refreshPreview(){const it=D.items[sIdx];if(!it)return;const ch=F.filter(([f,id])=>$(id).value.trim()!==(it[f]||'').trim());
+  const pv=$('spv');pv.hidden=!ch.length;pv.innerHTML=ch.length?'<b>Your changes</b>'+ch.map(([f,id,l])=>`<div class="pf"><i>${l}</i><div class="dif">${diffHTML(it[f]||'',$(id).value)}</div></div>`).join(''):''}
+function openSug(i){sIdx=i;const it=D.items[i];for(const[f,id]of F)$(id).value=it[f]||'';
+  try{$('sa').value=localStorage.getItem('crb-name')||''}catch(e){}
+  $('sn').value='';$('shp').value='';$('sm').textContent='';$('sdl').textContent=`${it.title||'This ad'}: change any of the copy below. Your edit goes to the team for review before anything changes.`;
+  refreshPreview();if(lb.classList.contains('on'))close();sd.showModal();setTimeout(()=>$('sh').focus(),0)}
+for(const[,id]of F)$(id).addEventListener('input',refreshPreview);
+$('sf').addEventListener('input',()=>{$('sm').textContent=''});
+$('sx').onclick=()=>sd.close();
+$('lsg').onclick=()=>openSug(cur);
+function toast(t){const x=$('toast');x.textContent=t;x.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>x.hidden=true,3600)}
+$('sf').addEventListener('submit',async e=>{e.preventDefault();const it=D.items[sIdx];if(!it)return;
+  const name=$('sa').value.trim();if(!name){$('sm').textContent='Add your name so the team knows who suggested it.';$('sa').focus();return}
+  if(!F.some(([f,id])=>$(id).value.trim()!==(it[f]||'').trim())){$('sm').textContent='Nothing has changed yet. Edit the copy above first.';return}
+  const btn=$('ss');btn.disabled=true;btn.textContent='Sending…';$('sm').textContent='';
+  try{const r=await fetch(`/s/${TOKEN}/suggest`,{method:'POST',headers:{'content-type':'application/json','x-crb':'1'},body:JSON.stringify({item:it.id,headline:$('sh').value,primary:$('sp').value,cta:$('sc').value,author:name,note:$('sn').value,company:$('shp').value})});
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok)throw new Error(d.error||'x');
+    try{localStorage.setItem('crb-name',name)}catch(e){}
+    it.pending=(it.pending||0)+1;const card=w.querySelectorAll('.card')[sIdx];if(card){const old=card.querySelector('.sugrow');old.replaceWith(sugRow(it,sIdx))}
+    sd.close();toast('Sent. The team will review your edit.')
+  }catch(err){$('sm').textContent=err.message==='no_change'?'Nothing has changed yet. Edit the copy above first.':err.message==='too_many'?'This board has a lot of edits waiting already. Try again after the team reviews them.':err.message==='link_expired'?'This review link has been replaced. Ask the team for the new one.':'Couldn’t send that. Check your connection and try again.'}
+  btn.disabled=false;btn.textContent='Send for review'});
 addEventListener('keydown',e=>{if(!lb.classList.contains('on'))return;if(e.key==='Escape')close();else if(e.key==='ArrowRight')open(cur+1);else if(e.key==='ArrowLeft')open(cur-1)});
 }
 </script></body></html>

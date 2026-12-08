@@ -110,11 +110,32 @@ async function deleteMedia(env, keys) {
   for (const k of keys) if (MEDIA_RE.test(k)) { try { await env.MEDIA.delete(k); } catch (e) {} }
 }
 
+// ---- copy suggestions (from client links, approved in the editor) ----
+const SUGG_FIELDS = { headline: 1000, primary: 8000, cta: 200 };
+const MAX_PENDING_PER_BOARD = 300;
+let suggReady = false;
+async function ensureSuggestions(env) {
+  if (suggReady) return;
+  await env.DB.batch([
+    env.DB.prepare(`CREATE TABLE IF NOT EXISTS suggestions (
+      id TEXT PRIMARY KEY, board_id TEXT NOT NULL, item_id TEXT NOT NULL,
+      author TEXT NOT NULL DEFAULT '', note TEXT NOT NULL DEFAULT '',
+      proposed TEXT NOT NULL, base TEXT NOT NULL, applied TEXT,
+      status TEXT NOT NULL DEFAULT 'pending', created INTEGER NOT NULL, resolved INTEGER)`),
+    env.DB.prepare('CREATE INDEX IF NOT EXISTS suggestions_board_status ON suggestions (board_id, status)'),
+  ]);
+  suggReady = true;
+}
+function rowToSuggestion(r) {
+  const parse = (v) => { try { return JSON.parse(v) || {}; } catch (e) { return {}; } };
+  return { id: r.id, board: r.board_id, item: r.item_id, author: r.author, note: r.note, proposed: parse(r.proposed), base: parse(r.base), status: r.status, created: r.created };
+}
+
 // ---- share page ----
-function sharePage(board) {
+function sharePage(board, pending = {}) {
   const data = {
     client: board.client, name: board.name,
-    items: board.items.filter((i) => i.url).map(({ kind, w, h, url, title, platform, headline, primary, cta }) => ({ kind, w, h, src: url, title, platform, headline, primary, cta })),
+    items: board.items.filter((i) => i.url).map(({ id, kind, w, h, url, title, platform, headline, primary, cta }) => ({ id, kind, w, h, src: url, title, platform, headline, primary, cta, pending: pending[id] || 0 })),
   };
   const safe = JSON.stringify(data).replace(/</g, '\\u003c');
   const title = ((board.client ? board.client + ' — ' : '') + board.name).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -136,7 +157,36 @@ export default {
         if (!/^[a-f0-9]{24}$/.test(token)) return html('<!DOCTYPE html><title>Not found</title><p style="font-family:system-ui;padding:40px">This review link isn’t valid. Ask for a new one.</p>', 404);
         const r = await env.DB.prepare('SELECT * FROM boards WHERE share = ?1').bind(token).first();
         if (!r) return html('<!DOCTYPE html><title>Not found</title><p style="font-family:system-ui;padding:40px">This review link has expired or been replaced. Ask for a new one.</p>', 404);
-        return html(sharePage(rowToBoard(r)), 200, { 'x-robots-tag': 'noindex, nofollow' });
+        await ensureSuggestions(env);
+        const { results: pend } = await env.DB.prepare("SELECT item_id, COUNT(*) AS n FROM suggestions WHERE board_id = ?1 AND status = 'pending' GROUP BY item_id").bind(r.id).all();
+        return html(sharePage(rowToBoard(r), Object.fromEntries(pend.map((x) => [x.item_id, x.n]))), 200, { 'x-robots-tag': 'noindex, nofollow' });
+      }
+
+      // Anyone holding a board's client link can suggest copy edits; nothing changes until approved in the editor.
+      const sm = /^\/s\/([a-f0-9]{24})\/suggest$/.exec(p);
+      if (sm && method === 'POST') {
+        if (req.headers.get('x-crb') !== '1') return json({ error: 'bad_request' }, 400);
+        const r = await env.DB.prepare('SELECT * FROM boards WHERE share = ?1').bind(sm[1]).first();
+        if (!r) return json({ error: 'link_expired' }, 404);
+        let body = {};
+        try { body = await req.json(); } catch (e) { return json({ error: 'bad_json' }, 400); }
+        if (str(body.company, 200)) return json({ ok: true }); // honeypot: bots fill hidden fields
+        const item = rowToBoard(r).items.find((i) => i.id === body.item && i.url);
+        if (!item) return json({ error: 'asset_not_found' }, 404);
+        const proposed = {}, base = {};
+        for (const [f, max] of Object.entries(SUGG_FIELDS)) {
+          if (typeof body[f] !== 'string') continue;
+          const v = body[f].replace(/\r\n/g, '\n').slice(0, max);
+          if (v.trim() !== (item[f] || '').trim()) { proposed[f] = v; base[f] = item[f] || ''; }
+        }
+        if (!Object.keys(proposed).length) return json({ error: 'no_change' }, 400);
+        await ensureSuggestions(env);
+        const cnt = await env.DB.prepare("SELECT COUNT(*) AS n FROM suggestions WHERE board_id = ?1 AND status = 'pending'").bind(r.id).first();
+        if (cnt && cnt.n >= MAX_PENDING_PER_BOARD) return json({ error: 'too_many' }, 429);
+        const id = 's' + randHex(10);
+        await env.DB.prepare('INSERT INTO suggestions (id, board_id, item_id, author, note, proposed, base, status, created) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)')
+          .bind(id, r.id, item.id, str(body.author, 80).trim(), str(body.note, 1000).trim(), JSON.stringify(proposed), JSON.stringify(base), 'pending', Date.now()).run();
+        return json({ ok: true, id });
       }
 
       if (p === '/' && method === 'GET') return html(APP_HTML, 200, { 'x-robots-tag': 'noindex, nofollow' });
@@ -164,6 +214,24 @@ export default {
         if (p === '/api/boards' && method === 'GET') {
           const { results } = await env.DB.prepare('SELECT * FROM boards ORDER BY created DESC').all();
           return json({ boards: results.map(rowToBoard) });
+        }
+
+        if (p === '/api/suggestions' && method === 'GET') {
+          await ensureSuggestions(env);
+          const { results } = await env.DB.prepare("SELECT * FROM suggestions WHERE status = 'pending' ORDER BY created ASC LIMIT 1000").all();
+          return json({ suggestions: results.map(rowToSuggestion) });
+        }
+        const sg = /^\/api\/suggestions\/(s[a-f0-9]{20})$/.exec(p);
+        if (sg && method === 'POST') {
+          let b = {};
+          try { b = await req.json(); } catch (e) {}
+          if (b.action !== 'accept' && b.action !== 'reject') return json({ error: 'bad_action' }, 400);
+          const applied = {};
+          if (b.action === 'accept' && b.applied && typeof b.applied === 'object') for (const [f, max] of Object.entries(SUGG_FIELDS)) if (typeof b.applied[f] === 'string') applied[f] = b.applied[f].slice(0, max);
+          await ensureSuggestions(env);
+          const res = await env.DB.prepare("UPDATE suggestions SET status = ?1, applied = ?2, resolved = ?3 WHERE id = ?4 AND status = 'pending'")
+            .bind(b.action === 'accept' ? 'accepted' : 'rejected', b.action === 'accept' ? JSON.stringify(applied) : null, Date.now(), sg[1]).run();
+          return json({ ok: true, changed: res.meta.changes });
         }
 
         const bm = /^\/api\/boards\/([a-z0-9]{4,40})(\/share)?$/.exec(p);
@@ -195,6 +263,8 @@ export default {
               let items = [];
               try { items = JSON.parse(r.items); } catch (e) {}
               await env.DB.prepare('DELETE FROM boards WHERE id = ?1').bind(id).run();
+              await ensureSuggestions(env);
+              await env.DB.prepare('DELETE FROM suggestions WHERE board_id = ?1').bind(id).run();
               await deleteMedia(env, items.map((i) => i && i.media).filter(Boolean));
             }
             return json({ ok: true });

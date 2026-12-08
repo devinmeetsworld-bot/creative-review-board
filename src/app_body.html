@@ -13,6 +13,7 @@
   <input id="bClient" placeholder="Add client" aria-label="Client" autocomplete="off">
   <textarea id="bName" rows="1" placeholder="Name this board" aria-label="Board name" spellcheck="false"></textarea>
   <p class="sub" id="count"></p>
+  <button id="suggBar" class="suggbar" type="button" hidden></button>
   <label class="dropbar" id="dropBar">
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4"/><path d="m6 10 6-6 6 6"/><path d="M4 20h16"/></svg>
     <span class="dtxt">Drop graphics &amp; reels anywhere, or browse your files</span>
@@ -104,5 +105,11 @@
   <div id="xStatus" class="xstatus" role="status"></div>
   <div class="dact"><button type="button" class="pill ghost" id="xCancel">Cancel</button><button class="pill dark" type="submit" id="xGo">Create file</button></div>
 </form></dialog>
+
+<dialog id="dlgReview" class="review" aria-labelledby="rvTitle">
+  <div class="rvhead"><div><h2 id="rvTitle">Suggested copy edits</h2><p id="rvSub">Nothing changes on the board until you accept an edit.</p></div><button type="button" class="pill ghost sm" id="rvClose">Done</button></div>
+  <p class="rvkey"><del>Removed</del> <ins>Added</ins></p>
+  <div id="rvList"></div>
+</dialog>
 
 <dialog id="dlgText"><h2>Board text</h2><p>Your browser blocked the clipboard. Select all and copy from here.</p><textarea id="txtOut" readonly></textarea><div class="dact"><button type="button" class="pill dark" id="txtClose">Done</button></div></dialog>

@@ -71,7 +71,7 @@ function renderBar(){
   const groups=new Map();
   for(const b of bs){const c=canonClient(b.client||'')||'';if(!groups.has(c))groups.set(c,[]);groups.get(c).push(b)}
   const keys=[...groups.keys()].sort((a,c)=>!a?1:!c?-1:a.localeCompare(c,undefined,{sensitivity:'base'}));
-  const opt=b=>`<option value="${esc(b.id)}"${b.id===S.cur?' selected':''}>${esc(b.name||'Untitled board')}</option>`;
+  const opt=b=>{const n=suggFor(b.id).length;return `<option value="${esc(b.id)}"${b.id===S.cur?' selected':''}>${esc(b.name||'Untitled board')}${n?` · ${n} edit${n===1?'':'s'} to review`:''}</option>`};
   $('#boardSel').innerHTML=bs.length?keys.map(k=>`<optgroup label="${esc(k||'No client')}">${groups.get(k).map(opt).join('')}</optgroup>`).join(''):'<option>No boards yet</option>';
   const b=cur();
   if(document.activeElement!==$('#bClient'))$('#bClient').value=b?b.client:'';
@@ -79,6 +79,8 @@ function renderBar(){
   const missing=b?b.items.filter(i=>!i.url).length:0,vids=b?b.items.filter(i=>i.url&&i.kind==='video').length:0;
   $('#count').textContent=b?(b.items.length?`${b.items.length} asset${b.items.length===1?'':'s'}${vids?` · ${vids} video${vids===1?'':'s'}`:''}${missing?` · ${missing} waiting for a file`:''}`:'Drop in graphics and reels to start this board.'):'Create a board to start presenting your creative.';
   renderChips(b);
+  const pend=b?suggFor(b.id).length:0,sb=$('#suggBar');sb.hidden=!pend;
+  sb.innerHTML=pend?`<span class="dot" aria-hidden="true"></span>${pend} suggested copy edit${pend===1?'':'s'} waiting for your review <b>Review</b>`:'';
   $('#copyText').disabled=!b||!b.items.length;$('#delBoard').disabled=!b;$('#presentBtn').disabled=$('#exportBtn').disabled=!b||!b.items.some(i=>safeUrl(i.url)&&!i.uploading);
   renderLink();
 }
@@ -104,6 +106,7 @@ function cardHTML(it){
   return `<article class="card" data-id="${esc(it.id)}">
   <div class="media${it.url?' zoomable':''}" draggable="true" style="aspect-ratio:${+it.w||1}/${+it.h||1}"${it.url?` tabindex="0" role="button" aria-label="Preview ${esc(it.title||it.file||'asset')}"`:''}>${m}${it.url?'<span class="zoom" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>Preview</span>':''}<button class="x" type="button" data-act="del">Remove</button></div>
   <div class="copy">
+    ${(n=>n?`<button class="sbadge" type="button" data-act="sugg">${n} suggested edit${n===1?'':'s'} · Review</button>`:'')(suggFor(S.cur,it.id).length)}
     <input class="ti" data-f="title" value="${esc(it.title)}" placeholder="Concept name" aria-label="Concept name">
     <div class="row2"><input data-f="platform" list="plats" value="${esc(it.platform)}" placeholder="Placement" aria-label="Placement"><input data-f="cta" value="${esc(it.cta)}" placeholder="CTA" aria-label="CTA"></div>
     <input data-f="headline" value="${esc(it.headline)}" placeholder="Headline" aria-label="Headline">
@@ -134,7 +137,7 @@ function renderWall(force){
   if(!force&&wall.contains(document.activeElement)&&/INPUT|TEXTAREA/.test(document.activeElement.tagName)){S.deferred=true;return}
   S.deferred=false;
   const b=cur();
-  const key=JSON.stringify([S.cur,S.loaded,S.filter,b&&b.items.map(i=>[i.id,i.url,i.uploading,i.failed,i.title,i.platform,i.headline,i.primary,i.cta,i.notes])]);
+  const key=JSON.stringify([S.cur,S.loaded,S.filter,suggFor(S.cur).map(x=>x.id).join(),b&&b.items.map(i=>[i.id,i.url,i.uploading,i.failed,i.title,i.platform,i.headline,i.primary,i.cta,i.notes])]);
   if(!force&&key===S.lastKey){renderBar();return}
   S.lastKey=key;
   wall.innerHTML=b&&b.items.length?b.items.filter(passes).map(cardHTML).join(''):emptyHTML();
@@ -419,6 +422,70 @@ function combo(input,label,onDone){
 const nbCombo=combo($('#nbClient'),'clients',()=>{if(!$('#nbName').value.trim())$('#nbName').focus()});
 combo($('#bClient'),'clients',()=>$('#bClient').blur());
 
+/* ---------- copy suggestions from client links ---------- */
+S.sugg=[];
+const suggFor=(boardId,itemId)=>S.sugg.filter(x=>x.board===boardId&&(!itemId||x.item===itemId));
+const SFIELDS=[['headline','Headline'],['primary','Primary text'],['cta','CTA']];
+let suggLoading=false;
+async function loadSugg(){
+  if(suggLoading||!S.loaded)return;suggLoading=true;
+  try{const d=await api('/api/suggestions');const before=S.sugg.map(x=>x.id).join();S.sugg=Array.isArray(d.suggestions)?d.suggestions:[];
+    if(S.sugg.map(x=>x.id).join()!==before){renderBar();renderWall();if($('#dlgReview').open)renderReview()}}
+  catch(e){}
+  suggLoading=false;
+}
+setInterval(()=>{if(!document.hidden)loadSugg()},60000);
+addEventListener('focus',()=>loadSugg());
+function diffWords(a,b){const A=a.split(/(\s+)/).filter(Boolean),B=b.split(/(\s+)/).filter(Boolean),n=A.length,m=B.length;
+  if(n*m>4e6)return[['-',a],['+',b]];const dp=Array.from({length:n+1},()=>new Uint32Array(m+1));
+  for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)dp[i][j]=A[i]===B[j]?dp[i+1][j+1]+1:Math.max(dp[i+1][j],dp[i][j+1]);
+  const out=[];const push=(t,x)=>{const l=out[out.length-1];if(l&&l[0]===t)l[1]+=x;else out.push([t,x])};let i=0,j=0;
+  while(i<n&&j<m){if(A[i]===B[j]){push('=',A[i]);i++;j++}else if(dp[i+1][j]>=dp[i][j+1])push('-',A[i++]);else push('+',B[j++])}
+  while(i<n)push('-',A[i++]);while(j<m)push('+',B[j++]);return out}
+const foldEq=x=>x.length>260?esc(x.slice(0,90))+'<span class="fold"> … </span>'+esc(x.slice(-90)):esc(x);
+const diffHTML=(a,b)=>diffWords(a||'',b||'').map(([t,x])=>t==='='?foldEq(x):t==='-'?`<del>${esc(x)}</del>`:`<ins>${esc(x)}</ins>`).join('')||'<span class="empty-f">(empty)</span>';
+const ago=t=>{const m=Math.round((Date.now()-t)/60000);if(m<1)return 'just now';if(m<60)return m+' min ago';const h=Math.round(m/60);if(h<24)return h+' hr ago';const d=Math.round(h/24);return d===1?'yesterday':d+' days ago'};
+function renderReview(focusItem){
+  const b=cur(),list=suggFor(S.cur),box=$('#rvList');
+  $('#rvSub').textContent=list.length?`${list.length} waiting on ${b?b.name:'this board'}. Nothing changes on the board until you accept an edit.`:'You’re all caught up. New suggestions from your client link will show up here.';
+  if(focusItem)list.sort((x,y)=>(y.item===focusItem)-(x.item===focusItem));
+  box.innerHTML=list.length?list.map(sg=>{
+    const it=b&&b.items.find(i=>i.id===sg.item);
+    const fields=SFIELDS.filter(([f])=>typeof sg.proposed[f]==='string');
+    const stale=it&&fields.some(([f])=>(it[f]||'').trim()!==(sg.base[f]||'').trim());
+    const thumb=it&&safeUrl(it.url)?(it.kind==='video'?`<video src="${esc(it.url)}" muted preload="metadata"></video>`:`<img src="${esc(it.url)}" alt="">`):'';
+    return `<article class="sg" data-id="${esc(sg.id)}">
+      <div class="sgh"><div class="sgt">${thumb}</div><div class="sgw"><b>${esc(it?(it.title||it.file||'Untitled'):'Removed ad')}</b><span>Suggested by ${esc(sg.author||'someone')} · ${ago(sg.created)}</span></div></div>
+      ${sg.note?`<p class="sgnote">${esc(sg.note)}</p>`:''}
+      ${!it?'<p class="sgwarn">This ad is no longer on the board, so there’s nothing to update.</p>':stale?'<p class="sgwarn">This copy was changed after the suggestion was made. The highlights compare it with what’s on the card now.</p>':''}
+      ${it?fields.map(([f,l])=>`<div class="sgf"><span class="lbl">${l}</span><div class="dif" data-dif="${f}">${diffHTML(it[f]||'',sg.proposed[f])}</div>
+        <details><summary>Edit before accepting</summary><textarea data-f="${f}" rows="${f==='primary'?6:2}">${esc(sg.proposed[f])}</textarea></details></div>`).join(''):''}
+      <div class="sgact"><span class="sgerr" role="alert"></span><button class="pill ghost sm" type="button" data-r="reject">${it?'Reject':'Dismiss'}</button>${it?'<button class="pill dark sm" type="button" data-r="accept">Accept &amp; replace copy</button>':''}</div>
+    </article>`}).join(''):'<div class="rvdone"><span>✓</span>All suggested edits are reviewed.</div>';
+  if(focusItem){const a=box.querySelector('.sg');if(a)a.scrollIntoView({block:'nearest'})}
+}
+function openReview(focusItem){renderReview(focusItem);const d=$('#dlgReview');if(!d.open)d.showModal()}
+$('#rvList').addEventListener('input',e=>{const ta=e.target.closest('textarea[data-f]');if(!ta)return;const art=ta.closest('.sg'),sg=S.sugg.find(x=>x.id===art.dataset.id),b=cur(),it=b&&sg&&b.items.find(i=>i.id===sg.item);
+  if(it)art.querySelector(`[data-dif="${ta.dataset.f}"]`).innerHTML=diffHTML(it[ta.dataset.f]||'',ta.value)});
+$('#rvList').addEventListener('click',async e=>{
+  const btn=e.target.closest('button[data-r]');if(!btn)return;
+  const art=btn.closest('.sg'),sg=S.sugg.find(x=>x.id===art.dataset.id);if(!sg)return;
+  const b=cur(),it=b&&b.items.find(i=>i.id===sg.item),accept=btn.dataset.r==='accept';
+  const applied={};if(accept)for(const ta of art.querySelectorAll('textarea[data-f]'))applied[ta.dataset.f]=ta.value;
+  for(const x of art.querySelectorAll('button'))x.disabled=true;art.querySelector('.sgerr').textContent='';
+  try{
+    await api('/api/suggestions/'+sg.id,{method:'POST',json:{action:accept?'accept':'reject',applied}});
+    if(accept&&it){Object.assign(it,applied);save(b,true)}
+    S.sugg=S.sugg.filter(x=>x.id!==sg.id);
+    art.classList.add('done');art.innerHTML=`<p class="sgres">${accept?'Accepted. The copy on the card is updated.':'Rejected. The copy stays as it was.'}</p>`;
+    setTimeout(()=>{if($('#dlgReview').open)renderReview()},1100);
+    renderBar();renderWall(true);
+  }catch(err){for(const x of art.querySelectorAll('button'))x.disabled=false;art.querySelector('.sgerr').textContent='Couldn’t save that. Try again.'}
+});
+$('#rvClose').addEventListener('click',()=>$('#dlgReview').close());
+$('#suggBar').addEventListener('click',()=>openReview());
+wall.addEventListener('click',e=>{const x=e.target.closest('[data-act=sugg]');if(!x)return;const it=itemOf(x);openReview(it&&it.id)});
+
 /* ---------- start ---------- */
 $('#fLogin').addEventListener('submit',async e=>{
   e.preventDefault();const btn=e.submitter||e.target.querySelector('button');btn.disabled=true;$('#loginErr').textContent='';
@@ -429,7 +496,7 @@ $('#fLogin').addEventListener('submit',async e=>{
 async function load(){
   try{
     const d=await api('/api/boards');
-    S.boards=new Map(d.boards.map(b=>[b.id,b]));S.loaded=true;
+    S.boards=new Map(d.boards.map(b=>[b.id,b]));S.loaded=true;loadSugg();
     const h=location.hash.slice(1);
     S.cur=S.boards.has(h)?h:(sorted()[0]||{}).id||null;
     renderBar();renderWall(true);
